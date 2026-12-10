@@ -167,6 +167,11 @@ Run scripts from `src/`:
   writes a differently named file, so two configurations stay comparable.
 - **Negative results are kept, not deleted.** Four explanations for the domain
   gap were tested and refuted; they are part of the argument.
+- **Commit as the repository owner.** Before the first commit of a session,
+  set `git config user.name` and `user.email` to the author of the latest
+  commit (`git log -1 --format='%an%n%ae'`), and keep Claude in the
+  `Co-Authored-By` trailer. Commits under any other address do not count on
+  the owner's GitHub contribution graph.
 
 ## Open work
 
