@@ -257,6 +257,19 @@ Then, still on 2016:
     Next is a detector with different inputs (cumulants, spectrum), to see
     whether its errors decorrelate from the networks'
 
+**Literature review, 2024–2026 (2026-12-10).** `reports/Modülasyon
+sınıflandırmada açık problemler.md` (Turkish, also as PDF) surveys the field
+and ranks ten research ideas; the notes it was written from are in
+`research_notes/`, one file per topic plus `digests/`, `ideas_*.md` and
+`idea_checks/`. Every arXiv citation was checked against the paper; what could
+not be checked is tagged `[UNVERIFIED]` in place. These are reading notes, not
+measurements: no number from them goes in the results table. Two of its points
+bear on findings already quoted. An ideal coherent receiver would almost never
+confuse 16QAM and 64QAM at 16 symbols, so the four-class QAM floor may come from
+the 2016 channel chain or from training data (about 700 frames per class and
+label), not from frame length alone. And the 2016 gap may partly come from
+scoring the two domains on different true SNRs.
+
 **The 2016 machinery (built 2026-09-22).** The 2018 protocol, run again on
 RML2016.10a: `domains.RML2016Domain` (128-sample frames, SNR −20..18,
 QAM16/QAM64 translated to the canonical 16QAM/64QAM), `SyntheticDomain(n_samples=128)`,
