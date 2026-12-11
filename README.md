@@ -275,8 +275,12 @@ build that can actually answer the reproduction question is
 The high-SNR plateau is a property of the dataset rather than of the model.
 WBFM and AM-DSB are both generated from voice recordings, and during the
 silences in the source audio both degrade to an unmodulated carrier, which no
-architecture can separate; ~0.92 is the practical ceiling this imposes and is
-where the plateau sits.
+architecture can separate. **Measured in `WBFM_2016.md`:** above 10 dB, 1,273
+of the 1,274 WBFM decisions whose frame shows no FM are called AM-DSB by all
+three top models. The bare WBFM frames alone cap any classifier on this file
+near 94.9% there, if they are truly indistinguishable from bare AM-DSB (they
+are on the three measures used). The rest of the distance to the ~0.915
+plateau is about half QAM16/QAM64.
 
 Almost all of the remaining error is one cell. **WBFM is read as AM-DSB 60% of
 the time**, and that single cell is 64% of every misclassified frame at SNR ≥ 10
