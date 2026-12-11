@@ -46,6 +46,14 @@ Three tasks, matching the numbered list in README.md "Open work":
                       balanced per label, with a positive control and a
                       permutation null. bare_carrier_test.py; GPU for the
                       network, about half an hour
+  "qam_floor_2016"    where does the four-class QAM floor come from? The 2016
+                      generator rebuilt in numpy (rml2016_replica.py) with the
+                      payload (text | random) and the channel (rml | awgn) as
+                      switches, the backbone trained on each under the
+                      four-class protocol and scored on the replica and on the
+                      real file; then 8x the frames, and a learning curve on
+                      the file itself (250 and 500 frames per cell).
+                      qam_floor.py; GPU, about three hours, resumable
   "rebuild_snr_2018"  per-SNR confusion matrices for the 24-class 2018 run,
                       rebuilt from its checkpoints (eval_by_snr.py), for the
                       class x SNR recall table; no training
@@ -239,7 +247,7 @@ VOTE_SETS = _env("AMC_VOTE_SETS", "ICRNNA,LSTM2,MCLDNN;ICRNNA,LSTM2,MCLDNN,PETCG
 # Tasks that measure rather than train, and so run on a CPU runtime too.
 CPU_TASKS = ("wbfm_silence_2016",)
 
-_TASKS = ("literature_2016", "vote_2016", "wbfm_silence_2016", "bare_carrier_2016", "rebuild_snr_2018", "compare_methods", "compare_methods_2016", "whitening_seeds",
+_TASKS = ("literature_2016", "vote_2016", "wbfm_silence_2016", "bare_carrier_2016", "qam_floor_2016", "rebuild_snr_2018", "compare_methods", "compare_methods_2016", "whitening_seeds",
           "whitening_smoothing_2016", "whitening_crop_2018",
           "faithful_2016", "faithful_budget", "faithful_paper", "official_2016", "converged_2016",
           "converged_2018", "sink_24", "sink_arch")
@@ -585,6 +593,50 @@ def main():
         print(" ".join(cmd) + "\n")
         sh(cmd, cwd=SRC)
         print(f"\nresult: {OUT_DIR / 'bare_carrier_test_rml2016.json'}")
+        return
+
+    if TASK == "qam_floor_2016":
+        hr("3c. Where does the four-class QAM floor come from?")
+        print("The 2016 generator rebuilt in numpy, each suspected cause on or off,")
+        print("the backbone trained on each replica and scored on the replica and on")
+        print("the real file. Every step resumes after a disconnect: finished seeds")
+        print("are read back from Drive. Cheap steps first, so a cut-short night")
+        print("still answers the main question.\n")
+        pkl = None
+        for hint in PKL_HINTS_2016:
+            if (DRIVE / hint).is_file():
+                pkl = DRIVE / hint
+                break
+        if pkl is None:
+            found = list(DRIVE.rglob("RML2016.10a_dict.pkl"))
+            if not found:
+                raise SystemExit("RML2016.10a_dict.pkl not found in Drive.")
+            pkl = found[0]
+        print(f"data: {pkl}\n")
+        t0 = time.time()
+        plan = [("text", "rml", 1000, 5),      # the replica: does it reproduce the file?
+                ("random", "rml", 1000, 5),    # payload off
+                ("text", "awgn", 1000, 5),     # channel off
+                ("random", "awgn", 1000, 5)]   # both off: the ideal
+        for source, channel, frames, seeds in plan:
+            hr(f"replica: payload {source}, channel {channel}, {frames} frames per cell")
+            sh([sys.executable, "qam_floor.py", "--source", source, "--channel", channel,
+                "--frames-per-cell", str(frames), "--seeds", str(seeds), "--epochs", "100",
+                "--patience", "20", "--real-path", str(pkl), "--out-dir", str(OUT_DIR)], cwd=SRC)
+        for frames in (250, 500):
+            hr(f"the real file, four classes, {frames} frames per cell (learning curve)")
+            sh([sys.executable, "train_backbone.py", "--data", "rml2016",
+                "--data-path", str(pkl.parent), "--frames-per-cell", str(frames),
+                "--classes", "BPSK,QPSK,QAM16,QAM64", "--epochs", "100", "--patience", "20",
+                "--seeds", "5", "--tag", "colab", "--out-dir", str(OUT_DIR)], cwd=SRC)
+        for source, channel in (("text", "rml"), ("text", "awgn")):
+            hr(f"replica: payload {source}, channel {channel}, 8000 frames per cell")
+            sh([sys.executable, "qam_floor.py", "--source", source, "--channel", channel,
+                "--frames-per-cell", "8000", "--seeds", "3", "--epochs", "100",
+                "--patience", "20", "--real-path", str(pkl), "--out-dir", str(OUT_DIR)], cwd=SRC)
+        hr(f"Done in {(time.time() - t0) / 60:.1f} min")
+        print("results: amc-results/qam_floor_rml2016_*.npz and")
+        print("         amc-results/train_backbone_rml2016_f250_c4_colab.npz, _f500_c4_colab.npz")
         return
 
     if TASK == "vote_2016":
