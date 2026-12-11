@@ -38,6 +38,14 @@ Three tasks, matching the numbered list in README.md "Open work":
                       frame's own noise, for every WBFM and AM-DSB frame, lined
                       up with the decisions vote_2016 saved. wbfm_silence.py;
                       no training, no GPU needed
+  "bare_carrier_2016" can anything tell a bare WBFM carrier from a bare AM-DSB
+                      one? A classifier two-sample test on the frames
+                      wbfm_silence_2016 found bare: logistic regression on its
+                      measures, boosted trees on spectral and statistical
+                      features, and backbone(2) on the raw frames, five folds,
+                      balanced per label, with a positive control and a
+                      permutation null. bare_carrier_test.py; GPU for the
+                      network, about half an hour
   "rebuild_snr_2018"  per-SNR confusion matrices for the 24-class 2018 run,
                       rebuilt from its checkpoints (eval_by_snr.py), for the
                       class x SNR recall table; no training
@@ -231,7 +239,7 @@ VOTE_SETS = _env("AMC_VOTE_SETS", "ICRNNA,LSTM2,MCLDNN;ICRNNA,LSTM2,MCLDNN,PETCG
 # Tasks that measure rather than train, and so run on a CPU runtime too.
 CPU_TASKS = ("wbfm_silence_2016",)
 
-_TASKS = ("literature_2016", "vote_2016", "wbfm_silence_2016", "rebuild_snr_2018", "compare_methods", "compare_methods_2016", "whitening_seeds",
+_TASKS = ("literature_2016", "vote_2016", "wbfm_silence_2016", "bare_carrier_2016", "rebuild_snr_2018", "compare_methods", "compare_methods_2016", "whitening_seeds",
           "whitening_smoothing_2016", "whitening_crop_2018",
           "faithful_2016", "faithful_budget", "faithful_paper", "official_2016", "converged_2016",
           "converged_2018", "sink_24", "sink_arch")
@@ -552,6 +560,31 @@ def main():
         print(" ".join(cmd) + "\n")
         sh(cmd, cwd=SRC)
         print(f"\nfigure: {OUT_DIR / 'wbfm_carrier_rml2016.png'}")
+        return
+
+    if TASK == "bare_carrier_2016":
+        hr("3b. Can anything tell a bare WBFM carrier from a bare AM-DSB one?")
+        print("A classifier two-sample test on the frames with neither FM nor AM beyond")
+        print("their own noise: two feature readers and a network, five folds, balanced per")
+        print("label, a positive control and a permutation null. Resumes after a")
+        print("disconnect: network folds already done are read back from Drive.\n")
+        if not (OUT_DIR / "wbfm_carrier_rml2016.json").is_file():
+            print("note: wbfm_carrier_rml2016.json is not in amc-results, so the bare frames")
+            print("cannot be checked against wbfm_silence_2016's count.\n")
+        pkl = None
+        for hint in PKL_HINTS_2016:
+            if (DRIVE / hint).is_file():
+                pkl = DRIVE / hint
+                break
+        if pkl is None:
+            found = list(DRIVE.rglob("RML2016.10a_dict.pkl"))
+            if not found:
+                raise SystemExit("RML2016.10a_dict.pkl not found in Drive.")
+            pkl = found[0]
+        cmd = [sys.executable, "bare_carrier_test.py", "--out-dir", str(OUT_DIR), "--data-path", str(pkl)]
+        print(" ".join(cmd) + "\n")
+        sh(cmd, cwd=SRC)
+        print(f"\nresult: {OUT_DIR / 'bare_carrier_test_rml2016.json'}")
         return
 
     if TASK == "vote_2016":
