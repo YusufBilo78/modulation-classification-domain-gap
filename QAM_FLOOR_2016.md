@@ -527,10 +527,32 @@ backbone as such.
   frames above label 10 with white noise added to bring their measured SNR to
   about 20 dB. This shows how much of the on-file error (2.7 / 5.1%) and its
   QAM16 → QAM64 lean is the file's SNR ceiling.
-- **(b) Frames against training length.** text/awgn at 1000 per cell, 3 seeds,
-  with the checkpoint chosen on validation QAM pair error above 10 dB. Add one
-  arm with ceiling 800 and patience 160, the 8000 run's update budget. If the
-  best floor stays near 10%, it is the frames.
+- **(b) Frames against training length.** Code written 2026-12-21, not yet
+  run: `src/qam_floor_budget.py`, Colab task `qam_budget_2016`, read by
+  `tools/qam_budget_analysis.py`. The protocol's epoch becomes a *decision*
+  (plateau, patience, ceiling), and its length in updates is set apart from
+  the number of frames. text/awgn, seeds 0–2, four arms, all at ceiling 100,
+  patience 20, plateau 6 decisions:
+  - A: 1000 per cell, a decision every 219 updates (qam_floor's protocol);
+  - B: 1000 per cell, a decision every 1,752 updates (the 8000 run's
+    schedule), run to 175,200 updates;
+  - C: 8000 per cell, a decision every 219 updates;
+  - D: 8000 per cell, a decision every 1,750 updates (qam_floor's protocol).
+
+  Checkpoints are chosen on validation accuracy (the old rule; A and D check
+  that they reproduce the runs above) and on validation accuracy above 10 dB
+  (not the QAM pair error itself, which a read that sends QAM frames to QPSK
+  lowers). Every read logs the test confusions, never used for any choice, so
+  B is scored inside D's run length and C inside A's: nothing in training
+  looks ahead, so the cut is exactly a run with that ceiling. The reading, with
+  its thresholds, is fixed in the script's docstring before the run:
+  u = (E_A − E_B) / (E_A − E_D) and f = (E_A − E_C) / (E_A − E_D); u ≥ 2/3
+  with f ≤ 1/3 is the updates, the reverse the frames. About 1.4× the compute
+  of qam_floor_2016, most of it B. Before the run, an automated review
+  (four reviewers, each finding checked by a second agent) shaped the design
+  above, and a CPU smoke run at 20 frames per cell checked that arm A's code
+  reproduces qam_floor.py's predictions frame for frame (a code-path check
+  only; nothing from it is quoted).
 - **(c) The file's channel in the replica.** Fix the kernel (as a new option
   with its own output name, so the runs above stay reproducible). Add
   `channel="file"` with the rebuilt 0x1337 trajectory. First check that

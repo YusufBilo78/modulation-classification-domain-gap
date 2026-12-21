@@ -299,8 +299,12 @@ Then, still on 2016:
     Proposed next, not run:
     (a) inference only, the saved 8000-per-cell checkpoints on replica
     frames with noise added to the file's ~20 dB; (b) frames against
-    training length, 1000 per cell with the 8000 run's update budget and
-    the checkpoint chosen on the QAM pair; (c) GNU Radio's kernel and the
+    training length (**code ready 2026-12-21, not run**: Colab task
+    `qam_budget_2016`, `src/qam_floor_budget.py`, read by
+    `tools/qam_budget_analysis.py`; 2×2 of 1000/8000 frames per cell ×
+    the 1000/8000 run's schedule in updates, checkpoint also chosen on
+    validation accuracy above 10 dB, reading fixed in the docstring);
+    (c) GNU Radio's kernel and the
     file's rebuilt channel in the replica; (d) more dose points; (e) 64 and
     32 samples at 8000 per cell; (f) pretrain on the replica, fine-tune on
     the file

@@ -54,6 +54,20 @@ Three tasks, matching the numbered list in README.md "Open work":
                       real file; then 8x the frames, and a learning curve on
                       the file itself (250 and 500 frames per cell).
                       qam_floor.py; GPU, about three hours, resumable
+  "qam_budget_2016"   frames or gradient updates? qam_floor_2016 found the
+                      floor falls from ~10% to 1.3% with 8x the frames, but
+                      8x the frames was also 8x the updates. Four arms on the
+                      text/awgn replica, seeds 0-2: A 1000 frames per cell on
+                      the 1000-frame schedule (qam_floor's own protocol), C
+                      8000 frames on the same schedule in updates, B 1000
+                      frames on the 8000-frame run's schedule in updates (run
+                      to 175k updates, cut at D's length in the analysis), D
+                      8000 frames on the 8000 run's schedule (qam_floor's
+                      protocol again). Checkpoints chosen on validation
+                      accuracy and on validation accuracy above 10 dB.
+                      qam_floor_budget.py + tools/qam_budget_analysis.py; GPU,
+                      about 1.4x qam_floor_2016, resumable per seed; A and D
+                      check themselves against qam_floor_2016's files
   "rebuild_snr_2018"  per-SNR confusion matrices for the 24-class 2018 run,
                       rebuilt from its checkpoints (eval_by_snr.py), for the
                       class x SNR recall table; no training
@@ -244,10 +258,17 @@ LIT_EPOCHS = _env("AMC_LIT_EPOCHS", 150, int)
 # three by overall accuracy first, then all five.
 VOTE_SETS = _env("AMC_VOTE_SETS", "ICRNNA,LSTM2,MCLDNN;ICRNNA,LSTM2,MCLDNN,PETCGDNN,VTCNN2")
 
+# qam_budget_2016: seeds per arm (0..N-1, matching qam_floor's 8000-frame
+# seeds 0-2) and which arms, in run order. A and C are cheap and come first;
+# B is the long one; D repeats qam_floor's f8000 protocol and comes last.
+# (Not BUDGET_SEEDS: faithful_budget already uses that name.)
+QAM_BUDGET_SEEDS = _env("AMC_QAM_BUDGET_SEEDS", 3, int)
+QAM_BUDGET_ARMS = _env("AMC_QAM_BUDGET_ARMS", "A,C,B,D")
+
 # Tasks that measure rather than train, and so run on a CPU runtime too.
 CPU_TASKS = ("wbfm_silence_2016",)
 
-_TASKS = ("literature_2016", "vote_2016", "wbfm_silence_2016", "bare_carrier_2016", "qam_floor_2016", "rebuild_snr_2018", "compare_methods", "compare_methods_2016", "whitening_seeds",
+_TASKS = ("literature_2016", "vote_2016", "wbfm_silence_2016", "bare_carrier_2016", "qam_floor_2016", "qam_budget_2016", "rebuild_snr_2018", "compare_methods", "compare_methods_2016", "whitening_seeds",
           "whitening_smoothing_2016", "whitening_crop_2018",
           "faithful_2016", "faithful_budget", "faithful_paper", "official_2016", "converged_2016",
           "converged_2018", "sink_24", "sink_arch")
@@ -637,6 +658,55 @@ def main():
         hr(f"Done in {(time.time() - t0) / 60:.1f} min")
         print("results: amc-results/qam_floor_rml2016_*.npz and")
         print("         amc-results/train_backbone_rml2016_f250_c4_colab.npz, _f500_c4_colab.npz")
+        return
+
+    if TASK == "qam_budget_2016":
+        hr("3c. QAM floor: the frames, or the gradient updates that came with them?")
+        print("text/awgn replica, four classes, 128 samples, seeds 0-2. The protocol's")
+        print("epoch becomes a 'decision' (plateau, patience, ceiling); its length in")
+        print("updates is the treatment, set apart from the number of frames. Every")
+        print("seed resumes from Drive after a disconnect.\n")
+        pkl = None
+        for hint in PKL_HINTS_2016:
+            if (DRIVE / hint).is_file():
+                pkl = DRIVE / hint
+                break
+        if pkl is None:
+            found = list(DRIVE.rglob("RML2016.10a_dict.pkl"))
+            if not found:
+                raise SystemExit("RML2016.10a_dict.pkl not found in Drive.")
+            pkl = found[0]
+        print(f"data: {pkl}\n")
+        # All four: ceiling 100, patience 20, plateau 6 decisions. One epoch is
+        # 219 updates at 1000 frames per cell and 1,750 at 8000; B decides every
+        # 8 reads of 219 = 1,752 updates, D's schedule in updates, and runs to
+        # its ceiling (175,200 updates) so the analysis can cut it at D's length.
+        arms = {   # frames per cell, read every, reads per decision, early stop
+            "A": (1000, "epoch:1000", 1, True),    # qam_floor's f1000 protocol
+            "C": (8000, "epoch:1000", 1, True),    # f1000's schedule in updates, 8000 frames
+            "B": (1000, "epoch:1000", 8, False),   # f8000's schedule in updates, 1000 frames
+            "D": (8000, "epoch:8000", 1, True),    # qam_floor's f8000 protocol
+        }
+        order = [a.strip().upper() for a in QAM_BUDGET_ARMS.split(",") if a.strip()]
+        unknown = [a for a in order if a not in arms]
+        if unknown:
+            raise SystemExit(f"AMC_QAM_BUDGET_ARMS: unknown arm(s) {unknown}; expected some of A,B,C,D")
+        t0 = time.time()
+        for arm in order:
+            frames, every, k, early = arms[arm]
+            hr(f"arm {arm}: {frames} frames per cell, a read every {every}, {k} read(s) per decision"
+               + ("" if early else ", to the ceiling"))
+            cmd = [sys.executable, "qam_floor_budget.py", "--arm", arm, "--source", "text",
+                   "--channel", "awgn", "--frames-per-cell", str(frames), "--seeds", str(QAM_BUDGET_SEEDS),
+                   "--eval-every", every, "--reads-per-decision", str(k), "--ceiling", "100",
+                   "--patience", "20", "--plateau", "6", "--real-path", str(pkl), "--out-dir", str(OUT_DIR)]
+            if not early:
+                cmd.append("--no-early-stop")
+            sh(cmd, cwd=SRC)
+        hr(f"Done in {(time.time() - t0) / 60:.1f} min")
+        print("results: amc-results/qam_budget_rml2016_text_awgn_*.npz (and _seed*_{old,hi}.pt)\n")
+        sh([sys.executable, str(REPO_DIR / "tools" / "qam_budget_analysis.py"), str(OUT_DIR),
+            "--json", str(OUT_DIR / "qam_budget_rml2016_summary.json")], cwd=SRC)
         return
 
     if TASK == "vote_2016":
