@@ -166,6 +166,10 @@ belong to the Kam–Zhu–Gray setting, not the Chair–Varshney one.
 - The next test is a detector that looks at something else, such as cumulant
   features or the spectrum. The question is whether its errors decorrelate from
   the networks', and whether fusion then pays.
+- On the WBFM pair that question is already answered (`WBFM_2016.md`). The
+  shared misses are bare carriers, and a cumulant-and-spectrum reader trained
+  on them does no better than calling them all AM-DSB. The QAM pair is still
+  open.
 
 ## Caveats
 

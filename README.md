@@ -274,13 +274,17 @@ build that can actually answer the reproduction question is
 
 The high-SNR plateau is a property of the dataset rather than of the model.
 WBFM and AM-DSB are both generated from voice recordings, and during the
-silences in the source audio both degrade to an unmodulated carrier, which no
-architecture can separate. **Measured in `WBFM_2016.md`:** above 10 dB, 1,273
-of the 1,274 WBFM decisions whose frame shows no FM are called AM-DSB by all
-three top models. The bare WBFM frames alone cap any classifier on this file
-near 94.9% there, if they are truly indistinguishable from bare AM-DSB (they
-are on the three measures used). The rest of the distance to the ~0.915
-plateau is about half QAM16/QAM64.
+silences in the source audio both degrade to an unmodulated carrier.
+**Measured in `WBFM_2016.md`:** above 10 dB, 1,273 of the 1,274 WBFM decisions
+whose frame shows no FM are called AM-DSB by all three top models. A
+two-sample test with three stronger readers (a logistic model on four
+measures, boosted trees on 48 features, and the backbone itself) finds the
+bare frames weakly distinguishable (AUC 0.54–0.60), but none of the readers
+turns that into a better decision: the best lowers the pair error by 0.12
+points, and by about a point at most with thresholds tuned in-sample. On that
+evidence the bare WBFM frames cap any classifier on this file near 94.9%
+there. The rest of the distance to the ~0.915 plateau is about half
+QAM16/QAM64.
 
 Almost all of the remaining error is one cell. **WBFM is read as AM-DSB 60% of
 the time**, and that single cell is 64% of every misclassified frame at SNR ≥ 10
@@ -1224,6 +1228,10 @@ Next, in order:
      features or the spectrum.
    - The question is whether its errors decorrelate from the networks', and
      whether fusion then pays.
+   - On the WBFM pair this is already answered: the bare-carrier test's
+     feature reader (cumulants, spectrum, instantaneous frequency) is such a
+     detector, and it does no better than calling every bare frame AM-DSB
+     ([`WBFM_2016.md`](WBFM_2016.md)). The QAM pair is still open.
 2. **Accuracy at each SNR, method against method**, rather than one average
    over all twenty labels.
 3. **Smaller sets of modulations.** In practice only a few types are present at

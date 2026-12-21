@@ -45,7 +45,7 @@ Three tasks, matching the numbered list in README.md "Open work":
                       features, and backbone(2) on the raw frames, five folds,
                       balanced per label, with a positive control and a
                       permutation null. bare_carrier_test.py; GPU for the
-                      network, about half an hour
+                      network, about ten minutes
   "qam_floor_2016"    where does the four-class QAM floor come from? The 2016
                       generator rebuilt in numpy (rml2016_replica.py) with the
                       payload (text | random) and the channel (rml | awgn) as

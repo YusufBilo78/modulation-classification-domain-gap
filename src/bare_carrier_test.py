@@ -67,6 +67,13 @@ positive-control AUC is at least 0.60.
     floor, the difference is real but worthless; if not, part of the floor
     belongs to the models, and the reader says how much.
 
+Note after the run (2026-12-21). Two things in this rule were not as stated
+above. (1) With 20 permutations the smallest attainable p is 1/21 = 0.048, so
+the features reader could never meet "fewer than 1% of permutations"; read on
+AUC and interval it separates. (2) The network has no permutations; the code
+below requires its AUC to exceed its one shuffled run by 0.02, a clause that
+was not written here beforehand. WBFM_2016.md reports both.
+
 Every reader's AUC is reported by label too, because a difference at labels
 2-8 (where faint modulation can sit just under the threshold) is a different
 finding from one at 10-18.
