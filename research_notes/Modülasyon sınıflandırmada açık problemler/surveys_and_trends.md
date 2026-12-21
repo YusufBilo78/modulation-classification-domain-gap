@@ -1,5 +1,7 @@
 # Surveys, reviews and trends in deep-learning AMC / RF machine learning, 2022-2026
 
+*Note added 2026-12-21 (`QAM_FLOOR_2016.md`). Where this file cites the project's finding 5 as frame length or symbol count setting the high-SNR QAM16/QAM64 floor, that reading is withdrawn at 128 samples. In a numpy replica of the 2016 generator the QAM pair error above 10 dB is 10.00% at 700 training frames per (class, label) and 1.39% at 5,600, at the same 128 samples. More frames also brought 8× the gradient updates, and the two are not yet separated. The 64- and 32-sample counts were measured at 700 training frames per cell; whether shorter frames would also fall with more data is untested. The notes below are left as written.*
+
 **How these notes were made, and their limits (read first).** Written 9 December 2026.
 Page fetching did not work in this session: `arxiv.org`, `www.mdpi.com` and
 `onlinelibrary.wiley.com` are outside the session's allowed network domains, so no

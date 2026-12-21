@@ -60,6 +60,18 @@ Not copied: the sample-rate-offset walk (std 0.01 Hz on 200 kHz moves timing by
 well under a sample over a run), the fader's angle walk (step 1e-10 rad), and
 the sinc table's quantisation. Frames are returned at unit average power, as
 every loader in this repository returns them.
+
+Note, 2026-12-21: the tap kernel is not the one that made the file. GNU Radio
+3.7.5-3.7.11 (selective_fading_model_impl.cc:98) interpolates with
+d_sintable.sinc(2*M_PI*dist), sinc(x) = sin(x)/x, which is np.sinc(2(k - d));
+_SINC below uses np.sinc(k - d), the form GNU Radio adopted only by 3.7.12. For
+the same fader state the file's channel is more dispersive (path 2 at about
+half the gain and +-56 degrees from a pure delay over the band, against +-3
+here; mean power gain 2.20 against 2.41). `channel="rml"` is therefore not
+the published channel. It is left unchanged so that the qam_floor_2016 runs
+stay reproducible; QAM_FLOOR_2016.md section 5 has the details and
+tools/rml2016_file_channel.py rebuilds the 3.7.10 kernel and the file's own
+0x1337 fading trajectory.
 """
 
 from __future__ import annotations

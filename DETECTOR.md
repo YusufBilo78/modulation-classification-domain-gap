@@ -217,6 +217,16 @@ was done]*.
 - It is not the published architecture (five differences, section 2).
 - Both the training data and the "other domain" in the cross-domain work are
   synthetic. No real over-the-air capture has been classified yet.
-- 1,000 frames per cell, 128 samples: the QAM16/QAM64 confusion at high SNR is
-  a limit of 16 symbols per frame, not of noise (it does not improve from +2 dB
-  to +18 dB, and it gets worse at 64 and 32 samples).
+- 1,000 frames per cell (700 for training), 128 samples: the QAM16/QAM64
+  confusion at high SNR comes with that amount of training data (or of
+  training), not with 16 symbols per frame. Until 2026-12-21 this bullet
+  called it "a limit of 16 symbols per frame, not of noise"; the 16-symbol
+  part is withdrawn (`QAM_FLOOR_2016.md`). It does not improve as the label
+  rises from +2 to +18 dB, and at the same 700 training frames it gets worse
+  at 64 and 32 samples. But a numpy replica of the generator, trained and
+  tested on its own frames at the same 128 samples, takes the QAM pair error
+  above 10 dB from 10.00% at 1,000 frames per cell to 1.39% at 8,000. More
+  frames also mean more gradient updates, and the two are not yet separated.
+  That it is not noise rests on the replica, whose floor stays flat while its
+  measured SNR rises; the file's own measured SNR stops rising near 20 dB, for
+  a reason not yet known.

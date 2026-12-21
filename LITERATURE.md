@@ -236,10 +236,25 @@ contain; with them absent it is 10,162 of 10,164.
 **2016 is not cleaner; it is worse on exactly this table.** Our 11-class
 RML2016.10a run (`train_backbone_rml2016_f1000_colab.npz`, ≥10 dB): WBFM
 39.6% (leaks to AM-DSB, a known defect of that dataset), AM-SSB 89.5%, and
-QAM16/QAM64 confuse each other 8–9% at high SNR because 128-sample frames
-carry too few symbols. The four-class rehearsal on 2016 put QAM16 at 87.9%
-where 2018 puts it at 100%. The paper's Fig. 18 is the mechanism: about 3%
-accuracy per doubling of window length up to 512–1,024 samples.
+QAM16/QAM64 confuse each other 8–9% at high SNR. The four-class rehearsal on
+2016 put QAM16 at 87.9% where 2018 puts it at 100%.
+
+*Corrected 2026-12-21 (`QAM_FLOOR_2016.md`).* This paragraph gave the cause
+as "128-sample frames carry too few symbols" and called the paper's Fig. 18
+"the mechanism" (about 3% accuracy per doubling of window length up to
+512–1,024 samples). Both are withdrawn as the explanation of the 2016 floor
+at 128 samples; the paper's figure itself is not in question. On four
+classes, a numpy replica of the 2016 generator, trained and tested on its own
+frames at the same 128 samples, takes the QAM pair error above 10 dB from
+10.00% at 1,000 frames per cell to 1.39% at 8,000, so 16 symbols do carry the
+information. More frames also mean more gradient updates, and the two are
+not yet separated. The 11-class run has the same 1,000 frames per cell but
+was not retested. The 2018 comparison does not isolate frame length: the 2018
+four-class table had 2,048 frames per cell (about 1,400 for training) as well
+as 8× longer frames. A window-length effect at fixed data is still seen: at
+700 training frames per cell, 128, 64 and 32 samples give 2,421, 6,443 and
+10,431 errors above 10 dB of 42,000. Whether 64 or 32 samples would also fall
+with more frames is untested.
 
 **OTA.** The paper captured 1.44 M over-the-air examples at ~10 dB with two
 USRP B210s; trained directly they reach 95.6%. A model trained on σ_clk =
@@ -319,7 +334,13 @@ future work. So it addresses the benchmark question and not ours.
 
 1. *For the decision table:* nothing. Its advantage is below 0 dB, where
    the four-class table is at the signal's limit for any method; at high
-   SNR it ties with a 0.41 M MCLDNN.
+   SNR it ties with a 0.41 M MCLDNN. *(2026-12-21: "at the signal's limit"
+   does not hold for the model trained on the file. The same backbone
+   trained on 8× the frames from a replica of the generator scores higher on
+   the file's four classes at every label from −8 dB up: 85.6–87.2% at −4 dB
+   against 74.1% for the model trained on the file (on its own test split).
+   At −16 … −12 dB it scores lower. More frames and more gradient updates
+   are not yet separated. `QAM_FLOOR_2016.md` §4.)*
 2. *For the domain gap:* a testable prediction. The model feeds the STFT
    magnitude directly, i.e. the spectral envelope this project identified
    as the cause of the gap is an explicit input channel. The prediction is

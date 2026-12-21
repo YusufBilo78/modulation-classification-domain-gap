@@ -1,5 +1,7 @@
 # Critical and negative results on ML for modulation classification and neighbouring RF tasks
 
+*Note added 2026-12-21 (`QAM_FLOOR_2016.md`). Where this file cites the project's finding 5 as frame length or symbol count setting the high-SNR QAM16/QAM64 floor, that reading is withdrawn at 128 samples. In a numpy replica of the 2016 generator the QAM pair error above 10 dB is 10.00% at 700 training frames per (class, label) and 1.39% at 5,600, at the same 128 samples. More frames also brought 8× the gradient updates, and the two are not yet separated. The 64- and 32-sample counts were measured at 700 training frames per cell; whether shorter frames would also fall with more data is untested. The notes below are left as written.*
+
 Scope note on method. The first pass had no page access: every finding came from web-search snippets. In the second pass (9–10 December 2026):
 - arXiv works were checked with the arXiv metadata service ("abs") and full-text search ("find").
 - The CSP Blog and DeepSig's dataset page were read directly.

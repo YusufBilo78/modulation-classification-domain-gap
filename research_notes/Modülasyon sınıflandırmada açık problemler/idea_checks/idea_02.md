@@ -223,8 +223,20 @@ likelihood:
    - Unless ICRNNA fails even on clean L0–L2 frames, the whole floor lives in
      L3 or in features of the pickle, and 36 of the 48 runs measure a known
      zero.
+     - *2026-12-21 (`QAM_FLOOR_2016.md`): it does fail, at 700 training frames
+       per cell. A replica of the generator with the 2016 channel replaced by
+       AWGN and one random phase per frame gives 9.97–11.43% QAM pair error,
+       so the floor lives neither in L3 nor in features of the pickle; with 8×
+       the frames it falls to 1.26% (AWGN) and 1.39% (replica channel). More
+       frames also brought 8× the gradient updates, and the two are not yet
+       separated. On the pickle "flat in SNR" is flat in the label: its
+       measured SNR stops near 20 dB from label +4 for the QAMs, cause
+       unknown. The replica's floor is flat while its measured SNR rises.*
    - The 2018 counterpart agrees: 40,654 of 40,656 correct above 10 dB at 128
      symbols.
+     - *2026-12-21: confounded. 2018 also had 2,048 frames per cell (about
+       1,400 training) against 1,000, so it does not isolate frame length
+       (`QAM_FLOOR_2016.md`).*
 3. **The L3 bracket will almost surely contain the network.**
    - The genie that knows the taps will be near zero.
    - A blind HLRT with three complex taps estimated from 16 symbols will be
@@ -234,6 +246,9 @@ likelihood:
    - *(Inference)* The residual ISI is plausibly what makes the pickle's QAM
      floor flat in SNR. That is exactly the rung the proposed bracket cannot
      resolve.
+     - *2026-12-21: not supported. The floor is there without the channel at
+       700 training frames per cell and falls with more frames (notes under 2
+       above; `QAM_FLOOR_2016.md`).*
    - A tighter route exists. Given the symbols, the window is linear in the
      tap gains. With fD = 1 Hz the gains are static per frame: Rayleigh, with
      Rician K = 4 on the line-of-sight tap. They can therefore be integrated
@@ -278,6 +293,12 @@ is re-centred on L3 and the crop, with L0–L2 kept as one-day sanity checks.
 > Monte Carlo Bayes classifier? That classifier works on the raw window, adds
 > up the out-of-window symbols, and integrates the tap gains in closed form.
 
+*2026-12-21: answered by a replica of the generator instead of the ladder
+(`QAM_FLOOR_2016.md`). No step of the chain sets the floor: it reproduces at
+700 training frames per cell with or without the channel and with text or
+random payload, and falls to 1.3–1.4% with 8× the frames (frames and gradient
+updates not yet separated). The Bayes classifier was not built.*
+
 **First experiment, simplified.**
 
 1. **Network-only ladder (about one day).**
@@ -291,6 +312,11 @@ is re-centred on L3 and the crop, with L0–L2 kept as one-day sanity checks.
      convergence test (`best_epoch + patience <= ceiling`).
    - Pre-registered prediction: errors near zero on (a)–(d) at 16 symbols,
      and the floor appears at (e).
+     - *2026-12-21: did not hold in the replica test that replaced the ladder
+       (`QAM_FLOOR_2016.md`). At 700 training frames per cell the floor is
+       there without the 2016 channel (9.97–11.43%); with 8× the frames it
+       falls to 1.39% with the replica's channel and 1.26% without it
+       (gradient updates not yet separated).*
 2. **Reference only where the network's error jumps.**
    - Write the raw-window likelihood. Sample the out-of-window symbols. For
      (e), integrate the tap gains in closed form and estimate the sum over

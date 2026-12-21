@@ -134,6 +134,13 @@ through its own noise and fading.
   - Finding 5's "symbol count" reading then needs revising.
   - The likelihood references say how far the network sits from the optimum
     at finite N, a number the literature lacks.
+- *2026-12-21 (`QAM_FLOOR_2016.md`): both branches assume a network near its
+  data limit. At 700 training frames per cell it is not: in a replica of the
+  2016 generator the 128-sample QAM pair error above 10 dB falls from 10.00% /
+  11.43% to 1.39% / 1.26% (replica channel / AWGN) with 8× the frames. More
+  frames also brought 8× the gradient updates, and the two are not yet
+  separated. Train at 8,000 frames per cell first, or p(s) measures the
+  training shortfall rather than the symbol draw.*
 - **Either way, condition R matters.** It runs on one receiver and either
   predicts the K-receiver gain, which makes it a diagnostic before
   deployment, or fails to. A failure measures how much of the dependence

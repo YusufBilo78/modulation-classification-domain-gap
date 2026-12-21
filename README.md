@@ -37,9 +37,10 @@ Yusuf Bilal Cetinkaya · NJIT
 | VT-CNN2 (2016) | 56.1% | 82.0% | 1.59M |
 
 - **ICRNNA leads, but by about a point.** Its edge is at −6 to −2 dB; from +2 dB up the top four sit at 90–92%.
-- **The plateau is a property of the data, not the model.**
+- **The plateau is set by the data, not by the architecture.**
   - WBFM is read as AM-DSB during silences in the source audio.
-  - QAM16 and QAM64 cannot be fully separated from 16 symbols. Above 10 dB, cropping the frame to 128, 64 and 32 samples gives 2,421, 6,443 and 10,431 errors in 42,000 decisions.
+  - The QAM16/QAM64 confusion is not a 16-symbol limit, as it was read here until 2026-12-21. On four classes, at the file's 700 training frames per cell, 9.52% of QAM frames above 10 dB are called the other QAM (21,000 decisions, 14 seeds). The same backbone trained on 8× the frames from a replica of the generator, at the same 128 samples, confuses 1.26–1.39% in domain (36,000 decisions each, 3 seeds) and 5.1% on the file itself (AWGN replica, 30,000 decisions), where every file-trained seed is at 6.9% or more on its own test split. The extra gradient updates that come with the frames are not yet separated from the frames, and eleven classes have not been retested ([`QAM_FLOOR_2016.md`](QAM_FLOOR_2016.md), figure 42).
+  - At 700 training frames per cell, cropping the frame to 128, 64 and 32 samples gives 2,421, 6,443 and 10,431 errors above 10 dB in 42,000 decisions. Whether the shorter frames would also improve with more frames is untested.
 - **Combining the top three buys under a point.** A majority vote of ICRNNA, LSTM2 and MCLDNN reaches 62.9% (92.3% at ≥ 10 dB).
   - The models are wrong on the same frames: error correlation about 0.8.
   - At ≥ 10 dB, 88% of the errors all three share are WBFM read as AM-DSB, which no vote can fix ([`VOTE_2016.md`](VOTE_2016.md)).
@@ -60,7 +61,7 @@ Yusuf Bilal Cetinkaya · NJIT
 
 **Other findings**
 
-- **The SNR label in RML2016.10a is not a measured SNR.** Measured in the file, the real SNR rises about 1.9 dB per dB of label, and at the same label QAM16 carries about 9.5 dB more than the PSK types ([`NOISE_2016.md`](NOISE_2016.md)).
+- **The SNR label in RML2016.10a is not a measured SNR.** Measured in the file, the real SNR rises about 1.9 dB per dB of label, and at the same label QAM16 carries about 9.5 dB more than the PSK types ([`NOISE_2016.md`](NOISE_2016.md)). The measured SNR also stops rising near 20 dB, from label +4 up for the QAMs and +10 for PSK, while a replica of the published generator, measured the same way, keeps rising to 42–58 dB at label 18 (QPSK to QAM64). The cause is not known: real noise, or content outside the band that the estimator counts as noise ([`QAM_FLOOR_2016.md`](QAM_FLOOR_2016.md)).
 - **An unseen modulation lands in its own family.** Held out of training, 16 of 24 types are classified into their own pre-registered family, against 3.5 expected by chance.
 
 ## Documents
@@ -72,6 +73,7 @@ Yusuf Bilal Cetinkaya · NJIT
 | [`OFFICIAL_CODE.md`](OFFICIAL_CODE.md) | the ICRNNA authors' code against the paper and our builds, with three runs of it |
 | [`NOISE_2016.md`](NOISE_2016.md) | what "10 dB" means in RML2016.10a, measured |
 | [`SNR_2016.md`](SNR_2016.md) | the four-class box, one SNR at a time |
+| [`QAM_FLOOR_2016.md`](QAM_FLOOR_2016.md) | where the four-class QAM16/QAM64 floor comes from: a replica of the generator, more training frames, and the file's SNR ceiling |
 | [`literature_2016.md`](literature_2016.md), [`LITERATURE_CHECK.md`](LITERATURE_CHECK.md) | the five-architecture comparison and its check against the papers |
 | [`VOTE_2016.md`](VOTE_2016.md) | majority vote of the top three: how often they agree, and why combining them gains little |
 | [`BINARY_FUSION_2016.md`](BINARY_FUSION_2016.md) | the binary version: Chair–Varshney against Kam–Zhu–Gray on the same decisions |
@@ -270,9 +272,10 @@ differs from the published description in five places (see the provenance
 caveat below) and the training protocol differs too — batch 256 against the
 paper's 32, LR schedule on validation accuracy against validation loss. The
 build that can actually answer the reproduction question is
-`colab/icrnna_faithful_2016.py`, still unrun.
+`colab/icrnna_faithful_2016.py`; it has since been run and reaches 63.21%
+against the paper's 63.24% when trained to convergence.
 
-The high-SNR plateau is a property of the dataset rather than of the model.
+The high-SNR plateau comes from the dataset rather than from the architecture.
 WBFM and AM-DSB are both generated from voice recordings, and during the
 silences in the source audio both degrade to an unmodulated carrier.
 **Measured in `WBFM_2016.md`:** above 10 dB, 1,273 of the 1,274 WBFM decisions
@@ -284,7 +287,13 @@ turns that into a better decision: the best lowers the pair error by 0.12
 points, and by about a point at most with thresholds tuned in-sample. On that
 evidence the bare WBFM frames cap any classifier on this file near 94.9%
 there. The rest of the distance to the ~0.915 plateau is about half
-QAM16/QAM64.
+QAM16/QAM64. On four classes the same pair's floor is not a property of the
+frames: it is a floor at the file's 700 training frames per cell. A replica
+of the generator reproduces it in domain (10.00% against 9.52%), and 8× the
+frames cut that to 1.39% at the same 128 samples, with the extra gradient
+updates not yet separated from the frames
+([`QAM_FLOOR_2016.md`](QAM_FLOOR_2016.md)). On eleven classes it has not
+been tested.
 
 Almost all of the remaining error is one cell. **WBFM is read as AM-DSB 60% of
 the time**, and that single cell is 64% of every misclassified frame at SNR ≥ 10
@@ -490,14 +499,29 @@ with patience 20; every seed converged, peaks between 16 and 46. Above
 
 The per-SNR matrices (2,100 decisions per cell) show what the pooled table
 cannot: QAM16 recall is 83% at 0 dB and then **flat between 86% and 88%
-from +2 dB to +18 dB**; QAM64 is flat between 91% and 93%. More SNR does not
-separate the pair. On 2018, at 1,024 samples, the same pair is 100.0% from
-+14 dB up. So the 2016 ceiling is set by the frame — 128 samples is 16
-symbols at 8 samples per symbol, and sixteen symbols of a 64-point
-constellation can look like a 16-point one — not by noise. BPSK and QPSK
-never reach 100 either: 99.0–99.8% at every level from 0 dB up, with the
-misses spread evenly over the other three classes, which reads as a small
-fraction of degenerate frames in the file rather than a classifier limit.
+from +2 dB to +18 dB**; QAM64 is flat between 91% and 93%. A higher label
+does not separate the pair. On 2018, at 1,024 samples, the same pair is
+100.0% from +14 dB up.
+
+This was read here as a frame-length ceiling, not a noise one: 128 samples
+is 16 symbols at 8 samples per symbol, and sixteen symbols of a 64-point
+constellation can look like a 16-point one. **The frame-length half of that
+reading was withdrawn on 2026-12-21** ([`QAM_FLOOR_2016.md`](QAM_FLOOR_2016.md);
+"Where the 2016 QAM floor comes from" below). At the same 128 samples, a
+replica of the generator trained on 8× the frames per cell takes the QAM
+pair error from 10.00% to 1.39%, so 16 symbols do carry the information;
+whether the frames or the 8× gradient updates that come with them do the
+work is not yet separated. Two of the old arguments need correcting too. On
+this file "flat with SNR" is flat with the label: its measured SNR stops
+rising near 20 dB from label +4 up for the QAMs. And the 2018 run had 2,048
+frames per cell as well as 1,024-sample frames, so it does not isolate frame
+length. "Not noise" survives, carried by the replica, whose floor stays flat
+while its measured SNR keeps rising.
+
+BPSK and QPSK never reach 100 either: 99.0–99.8% at every level from 0 dB
+up, with the misses spread evenly over the other three classes, which reads
+as a small fraction of degenerate frames in the file rather than a
+classifier limit.
 
 ### Frame length on 2016: 128 samples against 64
 
@@ -515,11 +539,14 @@ decisions:
 
 Errors go from 2,421 to 6,443, and 5,803 of them are QAM16 and QAM64 read
 as each other. The PSK rows do not move. Per SNR the QAM recall is again
-flat from +2 dB up (QAM16 63–69%, QAM64 72–77%), just lower: halving the
-number of symbols lowers the ceiling, and adding SNR does not lift it. At
-0 dB the pooled accuracy is 82.3% against 92.8%. Shorter frames, more
-errors, as expected — with the added information that the errors are
-confined to the one decision that needs many symbols.
+flat from +2 dB up (QAM16 63–69%, QAM64 72–77%), just lower: at the same
+700 training frames per cell, halving the number of symbols lowers the
+ceiling, and a higher label does not lift it. At 0 dB the pooled accuracy
+is 82.3% against 92.8%. Shorter frames, more errors, as expected — with the
+added information that the errors are confined to the one decision that
+needs many symbols. Whether more frames would lower the 64-sample floor, as
+they (or the updates that come with them) lower the 128-sample one, is
+untested.
 
 ### Frame length on 2016: 128, 64 and 32 samples
 
@@ -543,10 +570,117 @@ four-symbol frames (the pulse shaping spreads neighbouring symbols into
 the window, so the observed 7.7% is below the bound). At 64 samples the
 same bound is 2 in 256 and the observed QPSK→BPSK rate is 1.3%.
 
-The recall in every column is again flat from +2 dB upward. So on this
-file there are two separate levers: SNR sets where the curve rises, frame
-length sets how high it can go. Shorter frames give more errors, and the
-errors land where the geometry says they must.
+The recall in every column is again flat from +2 dB upward. This was read
+as two separate levers on this file: SNR sets where the curve rises, frame
+length sets how high it can go. **As a general statement that was withdrawn
+on 2026-12-21.** All three lengths were trained on the same 700 frames per
+cell, and at that data size shorter frames do give more errors. But there
+is a third lever: at 128 samples, 8× the training frames take the QAM pair
+error from 10.00% to 1.39% (next section; frames not yet separated from
+training length). Whether the 64- and 32-sample floors would also fall
+with more frames is untested. The QPSK → BPSK loss at 32 samples is the
+one error here that counting symbols explains, and it stands.
+
+### Where the 2016 QAM floor comes from
+
+[`QAM_FLOOR_2016.md`](QAM_FLOOR_2016.md), Colab task `qam_floor_2016`, run
+2026-12-20/21. The literature review (`reports/Modülasyon sınıflandırmada
+açık problemler.md`, idea 6) objected to the frame-length reading: an ideal
+coherent receiver would almost never confuse 16QAM and 64QAM at 16 symbols.
+So the floor could come from the channel chain the file was made with, from
+its text payload, or from the amount of training data (about 700 frames per
+class and label). `src/rml2016_replica.py` rebuilds the published generator
+in numpy with two switches: payload `text` or `random`, channel `rml` or
+`awgn` (no fading, multipath or carrier walk; one random phase per frame).
+`src/qam_floor.py` trains the backbone on it under the four-class protocol
+(70/15/15, batch 256, ceiling 100, patience 20); the reading was written down
+there before the run. Every run converged
+(`best_epoch + patience <= ceiling`).
+
+QAM pair error above 10 dB, the share of QAM16 and QAM64 frames called the
+other QAM, pooled over seeds, seed s.d. in brackets. Decisions are QAM
+frames. File-trained models are scored on their own test split. Replica
+models are scored in domain on theirs, and on all 80,000
+BPSK/QPSK/QAM16/QAM64 frames of the file, none of which they saw.
+
+| model | frames per cell (training) | seeds | in domain | decisions | on the file | decisions |
+|---|---|---|---|---|---|---|
+| trained on the file | 250 (175) | 5 | 20.42% (1.89) | 1,900 | — | |
+| trained on the file | 500 (350) | 5 | 17.31% (2.11) | 3,750 | — | |
+| trained on the file | 1000 (700) | 14 | **9.52%** (1.94) | 21,000 | — | |
+| replica text/rml | 1000 (700) | 5 | **10.00%** (1.83) | 7,500 | 19.94% (15.21) | 50,000 |
+| replica random/rml | 1000 (700) | 5 | 11.31% (1.29) | 7,500 | 21.01% (14.20) | 50,000 |
+| replica text/awgn | 1000 (700) | 5 | 11.43% (2.90) | 7,500 | 18.83% (2.90) | 50,000 |
+| replica random/awgn | 1000 (700) | 5 | 9.97% (0.91) | 7,500 | 17.83% (1.09) | 50,000 |
+| replica text/rml | 8000 (5,600) | 3 | **1.39%** (1.08) | 36,000 | 2.72% (2.79) | 30,000 |
+| replica text/awgn | 8000 (5,600) | 3 | **1.26%** (0.11) | 36,000 | **5.14%** (0.32) | 30,000 |
+
+**In domain the replica reproduces the floor, and neither switch sets it.**
+text/rml gives 10.00% against the file's 9.52%, with QAM16 / QAM64 recall
+87.1 / 91.1 against 86.7 / 91.9, and it is flat with label from +4 up. The
+2 × 2 at 1000 per cell: channel (rml − awgn) −0.05 points, 95% interval
+−1.70 … +1.61; payload (text − random) +0.07, −1.58 … +1.73. An effect of
+2.4 points would have been detected with 80% power; one of 1 point could
+not.
+
+**With 8× the frames it falls to 1.39% (rml) and 1.26% (awgn)**, at the
+same 128 samples, with seed ranges disjoint from the 1000-per-cell runs: a
+fall of 7.2× and 9.0×. So the 16 symbols carry the information, and at 700
+training frames per cell the backbone does not extract it. The file's own
+learning curve agrees: 20.42 / 17.31 / 9.52% at 250 / 500 / 1000 frames per
+cell, still falling at the most the file has. The 250 → 500 step is within
+the seed spread; the 500 → 1000 step is not. **Frames are not yet separated
+from training length.** Patience and the learning-rate schedule count
+epochs, so the 8000-per-cell runs also took 24.5–57.8k gradient updates to
+their best checkpoint, against 3.9–9.0k. Experiment (b) in
+`QAM_FLOOR_2016.md` would separate them; it has not been run.
+
+**On the file, "flat with SNR" was flat with the label.** Measured with the
+repository's own estimator (`tools/measure_rml2016_snr.snr_db`), the file's
+measured SNR stops rising near 20 dB: from label +4 up for the QAMs, from
++10 for PSK. The replica's (text/rml, seed 0) keeps rising, to 42–58 dB at
+label 18 for QPSK to QAM64 (`tools/replica_snr.py`). So the 18–22 dB ceiling
+that `NOISE_2016.md` §4.3 put down to the method is in the file. Its cause
+is not known: real noise, or content outside the band that the estimator
+counts as noise. The "not noise" argument now rests on the replica, whose
+floor is flat while its measured QAM16 SNR rises from 24 to 52 dB over
+labels 4–18.
+
+**On the file, the replica transfers only at 8000 per cell.** At 1000 per
+cell the replica models score 17.83–21.01% on the file, mostly by calling
+its QAM16 frames QAM64 (30.0–33.9%, against 12.1% for the file-trained
+model). One fading trajectory, seed 4, collapses to 45.5 / 45.7% in both rml
+payloads. Distance from the file's rebuilt channel
+(`tools/rml2016_file_channel.py`) orders the five seeds; that is an
+observation found after the fact, not a test. At 8000 per cell all six
+models score below the best of the 14 file-trained seeds (6.93%): text/awgn
+5.14% (5.4, 4.8, 5.2), text/rml 2.72% (5.9, 1.3, 0.9). They trained on 8×
+the frames. The rml runs used seeds 0–2, the trajectories that transferred
+best at 1000 per cell, so quote the awgn number.
+
+**The replica's channel is not the file's.** Its multipath tap kernel is
+`np.sinc(k − d)`; GNU Radio 3.7.10 used `sinc(2π·dist)` with
+sinc(x) = sin(x)/x, which is `np.sinc(2(k − d))`. With the file's own
+faders that is a median in-band SIR of 18.5 dB against the replica kernel's
+24.0, so the file's channel is more dispersive than the replica's `rml`
+channel. The in-domain results do not depend on it: the floor did not
+depend on the channel at all, within 2.4 points.
+
+**What this changes.** The frame-length reading of the four-class table is
+withdrawn at 128 samples: the floor comes with about 700 training frames per
+(class, label), and more frames remove it, through the frames or the updates
+that come with them. The 64- and 32-sample results stand as measured at that
+data size; whether they too fall with more frames is untested. The 2016 /
+2018 contrast does not isolate frame length. The review's idea 6 is
+answered: not the channel chain, not the payload, but the amount of training
+data (or training). Its finding 5, that frame length sets the high-SNR QAM
+floor, holds only at a fixed data size, not as a statement about 128
+samples.
+
+Figure: `figures/42_qam_floor_2016.png`. Analysis: `tools/qam_floor_analysis.py`,
+`tools/rml2016_file_channel.py`, `tools/replica_snr.py`,
+`tools/qam_floor_figure.py`; results in `qam_floor_rml2016_summary.json` and
+`train_backbone_rml2016_f{250,500}_c4_colab.npz`.
 
 ### The method table on 2016, and why it is not the 2018 table
 
@@ -663,9 +797,15 @@ each in seeds 0 and 1; seed 2 is perfect. Overall across all 26 SNR levels,
 0 dB, 0.983 at +4, and at 1.000 from +14 dB up.
 
 Set against the 2016 table above, where the same QAM pair still confused at
-7–11% above 10 dB: the difference is the frame. 1024 samples against 128 is
-eight times the symbols to read a constellation from, and at that length
-16QAM and 64QAM stop being confusable at high SNR at all.
+9.52% above 10 dB (14 seeds, 6.9–14.7% per seed), this was read as "the difference is the frame": 1024
+samples against 128 is eight times the symbols to read a constellation
+from. **That reading was withdrawn on 2026-12-21: the comparison is
+confounded.** This run had 2,048 frames per cell (about 1,400 for training)
+against 2016's 1,000 (700), in a different dataset, as well as 8× longer
+frames. On a replica of the 2016 generator, 8× the frames take the pair
+from 10.00% to 1.39% at the same 128 samples, frames and gradient updates
+not yet separated ([`QAM_FLOOR_2016.md`](QAM_FLOOR_2016.md)). So the two
+tables do not show that frame length is the difference.
 
 #### Two things this run did not do
 
@@ -966,8 +1106,10 @@ src/sink_*.py           where an unseen modulation lands
 src/literature_models.py  VT-CNN2, LSTM2, MCLDNN, PET-CGDNN, for the comparison
 src/eval_by_snr.py      per-SNR confusion matrices rebuilt from checkpoints
 src/vote_fusion.py      do the models disagree? majority vote on the same frames
+src/rml2016_replica.py  numpy rebuild of the RML2016.10a generator (payload, channel switches)
+src/qam_floor.py        where the four-class QAM floor comes from (Colab task qam_floor_2016)
 src/verify_dataset.py   check the data assumptions before training on them
-tools/                  tables, figures and the RML2016.10a SNR measurement
+tools/                  tables, figures, the RML2016.10a SNR measurement, the QAM-floor analysis
 colab/run_training.py   run train_backbone.py on Colab
 colab/run_experiment.py run the open-work sweeps on Colab (AMC_TASK=...)
 colab/icrnna_faithful_2016.py  paper-faithful ICRNNA, for calibration
@@ -1232,6 +1374,13 @@ Next, in order:
      feature reader (cumulants, spectrum, instantaneous frequency) is such a
      detector, and it does no better than calling every bare frame AM-DSB
      ([`WBFM_2016.md`](WBFM_2016.md)). The QAM pair is still open.
+   - On the QAM pair another lever is now known: training frames. On four
+     classes, models trained on 8000 replica frames per cell make 5.14% QAM
+     pair errors on the file above 10 dB (AWGN replica), against 6.9–14.7%
+     for the 14 seeds trained on the file. That is with 8× the frames and
+     the updates that come with them, and on four classes, so it does not
+     compare cell for cell with the eleven-class fusion numbers
+     ([`QAM_FLOOR_2016.md`](QAM_FLOOR_2016.md)).
 2. **Accuracy at each SNR, method against method**, rather than one average
    over all twenty labels.
 3. **Smaller sets of modulations.** In practice only a few types are present at
@@ -1240,6 +1389,12 @@ Next, in order:
 5. Real SDR capture when hardware and lab access allow.
 6. The remaining sink corroborations on the current backbone: embedding
    similarity, the discriminating control, label permutation, family recovery.
+7. **The QAM floor's open half** (proposed in
+   [`QAM_FLOOR_2016.md`](QAM_FLOOR_2016.md), not run): separate training
+   frames from training length (experiment (b)); score the 8000-per-cell
+   checkpoints on replica frames above label 10 with noise added to bring
+   their measured SNR to about 20 dB (experiment (a), no training); 64 and
+   32 samples at 8000 per cell (experiment (e)).
 
 **Closed.** The sink thread on the current backbone — 16 of 24 held-out classes sink into their own family against a chance of 3.5, all 24 runs converged, and the six-class control holds on all five architectures. The α sweep — 25 cells, all converged; full whitening is at least as good as partial and the WhiteNet disagreement is withdrawn. The method table at a ceiling every cell had room under — `compare_methods_ICRNNA_es_e100.npz`, 20 of 20 converged, the three augmentation cells rerun at 150 and bit-identical. The four-class decision table on 2018 — measured at every SNR,
 converged at a 150 ceiling (peaks 46, 48, 66), two of three seeds
@@ -1247,4 +1402,11 @@ bit-identical to the 60-epoch run and the third within a point at every
 level. Validate `colab/icrnna_faithful_2016.py` against 63.24% — at the
 paper's 58-epoch ceiling it lands 1.49 points under; trained to convergence it
 reaches 63.21%. Check whether the two classification runs converged — both did,
-best epoch 39 on 2016 and 26 on 2018.
+best epoch 39 on 2016 and 26 on 2018. Where the four-class QAM floor on 2016
+comes from, as far as channel, payload and frame length go — a replica of
+the generator reproduces it in domain (10.00% against 9.52%), neither the
+channel nor the text payload moves it detectably (each 95% interval within
+±1.7 points; 2.4 points would have been detected), and 8× the frames, with
+the updates that come with them, take it to 1.26–1.39% at the same 128
+samples; separating frames from training length is item 7
+([`QAM_FLOOR_2016.md`](QAM_FLOOR_2016.md)).

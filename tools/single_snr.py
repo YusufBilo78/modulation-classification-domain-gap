@@ -197,6 +197,10 @@ def summary(runs):
     psk = pooled[0].sum(0)[:2].sum() / pooled[0].sum()
     floors = {k: error_rate(v["by"])[0][[i for i, s in enumerate(v["snrs"]) if s >= 2]]
               for k, v in runs.items()}
+    hi = pooled[[i for i, s in enumerate(snrs) if s >= 10]].sum(0)
+    pair_wrong, pair_n = int(hi[2, 3] + hi[3, 2]), int(hi[2].sum() + hi[3].sum())
+    # The note's other numbers are quoted from QAM_FLOOR_2016.md (2026-12-21);
+    # they come from other result files, not from the runs read here.
     return [
         "## What this shows", "",
         f"1. **From +10 dB down to +2 dB nothing changes.** {wrong[10]:,}, "
@@ -205,11 +209,14 @@ def summary(runs):
         f"{min(plateau):,} and {max(plateau):,}.",
         f"2. **Those errors are the QAM pair.** At 10 dB, {qam:,} of the "
         f"{wrong[10]:,} are QAM16 ↔ QAM64. BPSK and QPSK are at 99–100% "
-        "recall and precision. The QAM confusion does not shrink with SNR; it "
-        "shrinks with frame length (last table): the floor is "
+        "recall and precision. The QAM confusion does not shrink as the label "
+        "rises. At this file's 700 training frames per cell it grows as the "
+        "frame shortens (last table): the error floor, all four classes "
+        "averaged over +2 to +18 dB, is "
         + ", ".join(f"{100 * f.mean():.1f}% at {k} samples" for k, f in floors.items())
-        + ". SNR decides where the curve falls; the number of symbols decides "
-        "how low it can go.",
+        + ". SNR decides where the curve falls. At this training-set size, "
+        "fewer symbols give a higher floor. At 128 samples the floor is not a "
+        "limit of the 16 symbols (note below).",
         f"3. **The box breaks below 0 dB.** {wrong[0]:,} wrong at 0 dB, "
         f"{wrong[-2]:,} at −2, {wrong[-4]:,} at −4, {wrong[-6]:,} at −6. "
         "QPSK starts leaking into both QAMs and QAM16 into QAM64; BPSK "
@@ -222,6 +229,38 @@ def summary(runs):
         "BPSK. Pooled, BPSK and QPSK recall sit near 50% and their precision at "
         "25%, which is chance. That recall is the sink, not recognition; "
         "precision is what says so.",
+        "",
+        "**Withdrawn on 2026-12-21: the 128-sample floor as a frame-length "
+        "ceiling** (`QAM_FLOOR_2016.md`). Item 2 used to end \"the number of "
+        "symbols decides how low it can go\", read as a limit of 16 symbols. "
+        "At 128 samples that does not hold.",
+        "",
+        "- The QAM pair error (QAM16 and QAM64 frames called the other QAM, "
+        f"labels 10–18) is {100 * pair_wrong / pair_n:.2f}% here, "
+        f"{pair_wrong:,} of {pair_n:,} decisions. Trained on this file with 250 "
+        "and 500 frames per cell (175 and 350 for training, 5 seeds each) it "
+        "is 20.42% and 17.31% (1,900 and 3,750 decisions).",
+        "- A numpy replica of the generator, trained and tested on its own "
+        "frames, gives 10.00% at 1,000 frames per cell (700 for training; 5 "
+        "seeds, 7,500 decisions). Replacing its channel by a random phase per "
+        "frame, or its text payload by random bits, does not move that beyond "
+        "the seed noise (each 95% interval within ±1.7 points). At 8,000 "
+        "frames per cell (5,600 for training), at the same 128 samples, it "
+        "falls to 1.39% with the channel and 1.26% without (3 seeds, 36,000 "
+        "decisions each).",
+        "- 8× the frames also brings 8× the gradient updates per epoch, and "
+        "patience is counted in epochs. Which of the two removes the floor is "
+        "not yet separated.",
+        "- The 64- and 32-sample runs were trained on the same 700 frames per "
+        "cell. Whether they too fall with more frames is untested.",
+        "",
+        "\"Does not shrink with SNR\" was, on this file, flat with the label. "
+        "The file's measured SNR stops rising near 20 dB from label +4 for the "
+        "QAMs and from +10 for PSK, for a reason not yet known "
+        "(`QAM_FLOOR_2016.md` §5), so the flatness alone does not rule out "
+        "noise. The replica carries that argument: its floor is flat while its "
+        "measured QAM16 SNR (seed 0) rises from 24 to 52 dB over labels +4 to "
+        "+18.",
         ""]
 
 

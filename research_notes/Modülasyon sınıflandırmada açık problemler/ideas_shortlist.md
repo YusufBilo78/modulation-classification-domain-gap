@@ -205,6 +205,11 @@ and gain, symbol timing, or multipath and offset walks?
 - *Distinct:* the only idea that turns finding 5 into a bound. It builds the
   likelihood code that ideas 3, 5 (stage B) and 7 reuse, so it comes first
   in that group.
+  - *2026-12-21: at 128 samples finding 5 is not a bound. In a replica of the
+    generator the floor falls from 10.00% / 11.43% to 1.39% / 1.26% (replica
+    channel / AWGN) with 8× the training frames (gradient updates not yet
+    separated); a reference for what remains is still open
+    (`QAM_FLOOR_2016.md`).*
 
 **First experiment.**
 - **Data.** The generator: RRC roll-off 0.35, 8 samples per symbol, BPSK,
@@ -375,6 +380,11 @@ SNR axes?
   domains sit on one measured-SNR axis per class. Recompute in-domain and
   cross-domain accuracy in 2-dB bins inside the readable window (about
   −13…+18 dB). Report the gap per class × bin and in the worst bin.
+  - *2026-12-21 (`QAM_FLOOR_2016.md` §5): the top of this window is in the
+    file, not in the estimator. On frames from a numpy replica of the
+    published generator the same estimator keeps rising, to 42–58 dB at label
+    18 (QPSK to QAM64, seed 0). The file's measured SNR stops near 20 dB from
+    label +4 for the QAMs and from +10 for PSK; the cause is unknown.*
 - The second item needs per-frame predictions. Make `compare_methods.py`
   save checkpoints, and rerun the raw and augmented cells: 2 × 5 seeds.
   These are the bank idea 8 also uses.
@@ -411,6 +421,12 @@ Readings fixed in advance:
 **Main risk.** The estimator reads only about −13…+18 dB, and QAM64 at labels
 0 and above is already past that ceiling. BR-FiLM's code may not be public,
 so the leak would be measured on the project's own conditioning.
+
+*2026-12-21 (`QAM_FLOOR_2016.md` §5): the top of this window is in the file,
+not in the estimator. On frames from a numpy replica of the published
+generator the same estimator keeps rising, to 42–58 dB at label 18 (QPSK to
+QAM64, seed 0). The file's measured SNR stops near 20 dB from label +4 for the
+QAMs and from +10 for PSK; the cause is unknown.*
 
 **Search phrases.**
 - RadioML 2016.10a SNR label per-class offset

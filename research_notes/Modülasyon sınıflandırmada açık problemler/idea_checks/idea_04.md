@@ -24,6 +24,12 @@ and kept that assumption until the search failed to support it.
     In-domain and cross-domain accuracy are recomputed in 2-dB bins inside
     −13…+18 dB. This needs saved checkpoints, so the raw and augmented cells
     are rerun at 5 seeds each.
+    - *2026-12-21 (`QAM_FLOOR_2016.md` §5): the top of this window is in the
+      file, not in the estimator. On frames from a numpy replica of the
+      published generator the same estimator keeps rising, to 42–58 dB at
+      label 18 (QPSK to QAM64, seed 0). The file's measured SNR stops near 20
+      dB from label +4 for the QAMs and from +10 for PSK; the cause is
+      unknown.*
 - **Step 1 (GPU):**
   - Build an SNR-equalised RML copy: add white noise to PAM4/QAM16/QAM64
     until they sit on the PSK line.
@@ -274,6 +280,11 @@ likelihood:
    - The pooled readings also saturate. In the json, PSK flattens at about
      17–21 dB from label 8, QAM16 from label 2 and QAM64 from label 0. The
      bottom sits near −15…−18 dB.
+     - *2026-12-21 (`QAM_FLOOR_2016.md` §5): the top saturation is in the
+       file, not in the estimator, which keeps rising on a numpy replica of
+       the published generator (42–58 dB at label 18, seed 0). The cause is
+       unknown, so extrapolating the line above the window assumes the extra
+       content is not real noise.*
    - Fix: put frames on the axis with the **calibration line**, which is
      deterministic in (label, class): about 2 × label + 2.4 dB plus
      0 / +6.6 / +9.5 / +15.2 dB, measured inside the window and extrapolated
@@ -283,6 +294,12 @@ likelihood:
    - The table's in-domain column is at labels ≥ 10, which is true SNR
      ≥ 22 dB for PSK, ≥ 32 dB for QAM16 and ≥ 38 dB for QAM64. The generator
      tops out at 18 dB.
+     - *2026-12-21 (`QAM_FLOOR_2016.md` §5): on the file the line is an
+       extrapolation above label +4 for the QAMs and +10 for PSK. There the
+       measured SNR stops near 20 dB, while the same estimator keeps rising on
+       a numpy replica of the published generator; the cause is unknown. If it
+       is real noise, those frames sit near 20 dB; if it is out-of-band
+       content counted as noise, their true SNR is higher than read.*
    - Inside −13…+18 dB, RML QAM64 frames come only from labels about −14…−2,
      and QAM16 frames from −10…+2.
    - So the 2-dB-bin gap says nothing about the headline numbers for QAM.
@@ -340,6 +357,11 @@ confident wrong reading. Fix them before running.
 >    16QAM 0.770) remains when both domains are scored at the same true SNR,
 >    up to the in-domain range? Does any change survive a control that adds
 >    the same noise but keeps the offset?
+
+*2026-12-21 (`QAM_FLOOR_2016.md` §5): on the file this line is an
+extrapolation above label +4 for the QAMs and +10 for PSK, where the measured
+SNR stops near 20 dB for a reason not yet known; see the notes under 1 and 2
+above.*
 
 **First experiment, simplified.**
 

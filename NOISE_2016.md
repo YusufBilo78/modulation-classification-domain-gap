@@ -62,6 +62,18 @@ bits / audio → modulator → dynamic_channel_model → sample 128 → scale �
 
 Every effect except the noise is present at every SNR, including +18 dB.
 
+*Note, 2026-12-21 (`QAM_FLOOR_2016.md` §5).* The multipath row leaves out
+one implementation detail. In GNU Radio 3.7.10, and in every release from
+3.7.5 to 3.7.11, the channel spreads each fractional delay over 8 taps with
+`sinc(2π·dist)`, sinc(x) = sin(x)/x. It became `sinc(π·dist)` only by
+3.7.12, after the file was made. For the same fading state the older kernel
+makes the channel more dispersive: path 2 keeps about half its gain across
+the signal band (0.49–0.54) and sits up to ±56° from a pure delay. The numpy
+replica of the generator (`src/rml2016_replica.py`) uses the later kernel, so
+its `rml` channel is not the published one. The two kernels also differ in
+mean power gain by about 0.4 dB. The GNU Radio 3.10 rebuild behind §3
+postdates the change; which kernel it ran was not checked.
+
 ---
 
 ## 3. What "10 dB" is the ratio of
@@ -151,6 +163,11 @@ label. It also stops falling at about −13 to −18 dB, where the noise is no
 longer exactly white across the band. Readings outside −13 … +18 dB are
 limits of the method on this file, not SNRs.
 
+*2026-12-21: the top of that window is in the file, not in the method: the
+same estimator keeps rising to 58 dB on frames from a replica of the published
+generator. And "that is not noise" was not shown; whether the content it stops
+at is noise is not known. See the note under finding 3.*
+
 Inside that window, the measured per-sample SNR (1,000 frames per entry):
 
 | label | BPSK | QPSK | 8PSK | PAM4 | QAM16 | QAM64 |
@@ -199,6 +216,29 @@ and a QPSK frame about −6 dB.**
 least that, and by the slope above probably much more. The code predicts
 38 dB for PSK at +18. This file cannot confirm it.
 
+*Note, 2026-12-21 (`QAM_FLOOR_2016.md` §5, `tools/replica_snr.py`).* "The
+ceiling of the method" is withdrawn: the ceiling is in the file. The same
+estimator (`snr_db` in `tools/measure_rml2016_snr.py`) was run on frames from
+a numpy replica of the published generator, 400 frames per cell, frames
+starting after the filter's ramp-up. There it keeps rising about 2 dB per dB
+of label, as the code predicts. At label 18 it reads 42.1 / 52.0 / 58.3 dB
+for QPSK / QAM16 / QAM64 (rml channel, seed 0), where the file reads 19.4 /
+20.9 / 19.5. The two other replica channels measured (rml seed 4, awgn
+seed 0) keep rising too. The file's values stop near 20 dB from label +4 for
+the QAMs and from +10 for PSK.
+
+So something in the chain that made the file adds content about 20 dB below
+the signal that the published code does not. Its cause is not known. Two
+possibilities:
+- **real noise**: the file's frames above label 10 then really sit near
+  20 dB, and "probably much more" above does not hold;
+- **content outside the signal band that the estimator counts as noise**:
+  their true SNR is then higher than read.
+
+Candidates for the source are the parts the replica leaves out, such as the
+sample-rate-offset resampler and table quantisation, or code that differs
+from the published version.
+
 ---
 
 ## 5. What this changes in the results already reported
@@ -220,9 +260,27 @@ may be read:
   the same statement here.
 - **"Recall is flat from +2 dB up"** means flat from a measured 8.5 dB
   (PSK) and from at least 17–19 dB (QAM). The QAM16/QAM64 confusion that
-  persists there is at SNRs of 17 dB and more. It comes from 16 symbols,
-  carrier offset, fading and multipath, not from noise. That strengthens the
-  frame-length reading of `SNR_2016.md`.
+  persists there is at SNRs of 17 dB and more. This bullet went on: "It
+  comes from 16 symbols, carrier offset, fading and multipath, not from
+  noise. That strengthens the frame-length reading of `SNR_2016.md`."
+  **Withdrawn on 2026-12-21** (`QAM_FLOOR_2016.md`):
+  - On this file the measured QAM SNR stops rising near 20 dB from label +4,
+    for a reason not yet known (finding 3). Flat with the label is then flat
+    at a nearly constant measured SNR, which is no evidence against noise on
+    its own. The numpy replica of the generator carries that argument
+    instead: its floor is flat while its measured QAM16 SNR (seed 0) rises
+    from 24 to 52 dB over labels +4 to +18.
+  - It is not the channel, as far as the replica can show. In domain at
+    1,000 frames per cell, with the replica's fading, multipath and carrier
+    walk replaced by a random phase per frame, the floor stays where it was
+    (channel effect −0.05 points, 95% interval −1.70 … +1.61; 2.4 points
+    would have been detected with 80% power).
+  - It is not the 16 symbols. At the same 128 samples, the replica's
+    in-domain QAM pair error above 10 dB falls from 10.00% at 1,000 frames
+    per cell (700 for training) to 1.39% at 8,000. On the file itself it
+    falls from 20.42% to 9.52% between 250 and 1,000 frames per cell. More
+    frames also bring more gradient updates, and the two are not yet
+    separated.
 - **Comparing SNR axes across datasets or papers is not safe.** RadioML
   2018 has its own generator and its own definition. Nothing here transfers
   to it.

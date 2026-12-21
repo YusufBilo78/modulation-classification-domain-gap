@@ -325,6 +325,12 @@ first:**
      This is an inference from about 22 in-band bins, not a measurement.
    - The estimator reads only −13 … +18 dB, and only as an average over
      1,000 frames. Per-frame estimates at 128 samples are far noisier.
+     - *2026-12-21 (`QAM_FLOOR_2016.md` §5): the top of this window is in the
+       file, not in the estimator. On frames from a numpy replica of the
+       published generator the same estimator keeps rising, to 42–58 dB at
+       label 18 (QPSK to QAM64, seed 0). The file's measured SNR stops near 20
+       dB from label +4 for the QAMs and from +10 for PSK; the cause is
+       unknown.*
    - So "per measured-SNR bin" can only be class-level: label mapped to
      measured SNR through `rml2016_measured_snr.json`, with labels below
      the window extrapolated along the 1.9 dB/dB slope and marked as such.

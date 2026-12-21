@@ -36,6 +36,16 @@ fit together" at the end shows how they make one honest benchmark.
 
 ## 1. The likelihood ladder: is the QAM floor at 16 symbols a Bayes floor or a learning floor?
 
+*Result (2026-12-21, `QAM_FLOOR_2016.md`): at 128 samples, a learning floor. A
+replica of the generator reproduces it at 700 training frames per cell, with
+or without its version of the 2016 channel and with text or random payload
+(9.97–11.43% QAM pair error above 10 dB, 7,500 decisions per configuration).
+With 8× the frames it falls to 1.39% / 1.26% (replica channel / AWGN, 36,000
+decisions each); frames and gradient updates are not yet separated. The
+replica's multipath kernel is not GNU Radio 3.7.10's, so its channel is not
+exactly L3; that does not touch these in-domain numbers. No likelihood
+reference was built.*
+
 **Question.** On the four-class task (BPSK, QPSK, QAM16, QAM64), the errors
 above 10 dB are almost all QAM16 ↔ QAM64. Their number falls with symbol
 count, not with SNR: 2,421 / 6,443 / 10,431 errors in 42,000 decisions at
@@ -136,6 +146,10 @@ count, not with SNR: 2,421 / 6,443 / 10,431 errors in 42,000 decisions at
   what 16 symbols contain.
   - The rung where the gap opens names what they fail to average over.
   - That corrects the "frame-length ceiling" reading of finding 5.
+    - *2026-12-21: withdrawn at 128 samples, without a reference. With 8× the
+      training frames the floor falls from 10.00% / 11.43% to 1.39% / 1.26%
+      (replica channel / AWGN) at the same frame length (gradient updates not
+      yet separated); `QAM_FLOOR_2016.md`.*
   - It also gives next year's larger model a target it can be measured
     against.
 - **Durability.** A Bayes reference does not go out of date when models
@@ -402,6 +416,11 @@ can be shown.
 
 - The estimator reads only −13…+18 dB per-sample SNR on this file, so the
   equalised copy covers labels −10…+4 only.
+  - *2026-12-21 (`QAM_FLOOR_2016.md` §5): the top of this window is in the
+    file, not in the estimator. On frames from a numpy replica of the
+    published generator the same estimator keeps rising, to 42–58 dB at label
+    18 (QPSK to QAM64, seed 0). The file's measured SNR stops near 20 dB from
+    label +4 for the QAMs and from +10 for PSK; the cause is unknown.*
 - BR-FiLM's code may not be public. A re-implementation may then not
   reproduce its +5.95 points, and the leak would be measured on the
   project's own conditioning rather than on the published one.

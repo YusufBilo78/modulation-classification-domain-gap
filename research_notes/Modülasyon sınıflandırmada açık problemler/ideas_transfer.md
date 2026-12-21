@@ -1,5 +1,16 @@
 # Research ideas: borrowed methods and the unknown
 
+*Note added 2026-12-21 (`QAM_FLOOR_2016.md`). Where this file cites the
+project's finding 5 as frame length or symbol count setting the high-SNR
+QAM16/QAM64 floor, that reading is withdrawn at 128 samples. In a numpy
+replica of the 2016 generator the QAM pair error above 10 dB is 10.00% at 700
+training frames per (class, label) and 1.39% at 5,600, at the same 128
+samples. More frames also brought 8× the gradient updates, and the two are not
+yet separated. The 64- and 32-sample counts were measured at 700 training
+frames per cell; whether shorter frames would also fall with more data is
+untested. The 32-sample QPSK → BPSK counting argument (at most 2/16) is
+unaffected. The notes below are left as written.*
+
 Written 10 December 2026 from `00_project_context.md`, the twelve digests in
 `digests/`, and the full text of `cross_field_ideas.md`. Where a digest was
 too short, entries were checked in the full topic files:
@@ -49,6 +60,13 @@ In the 2016 method table, "≥ 10 dB" means two different things.
 - By `NOISE_2016.md`, label 10 is about 22 dB per-sample SNR for PSK
   (2 × label + 2.4, from the rebuilt chain; the file itself is unreadable
   above 18–22 dB). QAM16 and QAM64 carry a further +9.5 and +15.2 dB.
+  - *2026-12-21 (`QAM_FLOOR_2016.md` §5): the 18–22 dB top is in the file, not
+    in the estimator, which keeps rising on a numpy replica of the published
+    generator (42–58 dB at label 18, seed 0). The file's measured SNR stops
+    near 20 dB from label +4 for the QAMs and +10 for PSK; the cause is
+    unknown. If it is real noise, the file's frames at labels ≥ 10 sit near 20
+    dB rather than on the line; if it is out-of-band content counted as noise,
+    their true SNR is higher than read.*
 
 So the in-domain column is scored at least 10 dB cleaner than the
 cross-domain column. The README's method-table section does not discuss this
@@ -359,6 +377,12 @@ per class.
   - Put both domains on one measured-SNR axis per class. Recompute in-domain
     and cross-domain accuracy per class in 2-dB bins inside the readable
     window (about −13…+18 dB measured).
+    - *2026-12-21 (`QAM_FLOOR_2016.md` §5): the top of this window is in the
+      file, not in the estimator. On frames from a numpy replica of the
+      published generator the same estimator keeps rising, to 42–58 dB at
+      label 18 (QPSK to QAM64, seed 0). The file's measured SNR stops near 20
+      dB from label +4 for the QAMs and from +10 for PSK; the cause is
+      unknown.*
   - Groups are class × measured-SNR bin. Report the gap per group and in the
     worst group.
   - Models: the raw and augmentation checkpoints of the bank, 5 seeds each.
@@ -414,6 +438,11 @@ per class.
 - **The estimator's range.** It reads only about −13…+18 dB, so matching
   above that rests on extrapolation, and QAM64 at labels ≥ 0 is already above
   the ceiling.
+  - *2026-12-21 (`QAM_FLOOR_2016.md` §5): the top of this window is in the
+    file, not in the estimator. On frames from a numpy replica of the
+    published generator the same estimator keeps rising, to 42–58 dB at label
+    18 (QPSK to QAM64, seed 0). The file's measured SNR stops near 20 dB from
+    label +4 for the QAMs and from +10 for PSK; the cause is unknown.*
 - **Small effects.** The gap is 0.028, so many seeds are needed.
 - **The estimator's assumption.** It assumes RRC β = 0.35 at 8 samples per
   symbol. That holds for both domains here but not for the β-shifted targets

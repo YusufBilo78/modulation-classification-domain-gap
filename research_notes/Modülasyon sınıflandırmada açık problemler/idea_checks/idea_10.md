@@ -280,6 +280,13 @@ nothing relevant.
    - Accuracy is bounded.
    - On this project's data, PSK sits near 99% and the QAM pair is capped
      near 87–92% by frame length above +2 dB (`SNR_2016.md`, finding 5).
+     - *2026-12-21: at 128 samples the cap is not set by frame length. It
+       comes with about 700 training frames per cell: with 8× the frames a
+       replica of the generator brings the QAM pair error above 10 dB from
+       10.00% / 11.43% to 1.39% / 1.26% (replica channel / AWGN). More frames
+       also brought 8× the gradient updates, and the two are not yet separated
+       (`QAM_FLOOR_2016.md`). The scale argument below still holds for models
+       trained at 700 frames per cell.*
    - So, measured in accuracy, any two harmful factors will look
      sub-additive near the ceiling, whatever the physics.
 
@@ -409,6 +416,9 @@ first.**
 4. **The ceiling at labels 0…18 manufactures sub-additivity.**
    - Above +2 dB the four-class box is flat, with errors set by frame length
      (finding 5).
+     - *2026-12-21: flat with the label, but the errors are not set by frame
+       length at 128 samples; see the note under "What remains open"
+       (`QAM_FLOOR_2016.md`).*
    - So, measured in accuracy, two factors that each cost 5 points cannot
      cost 10 for PSK if PSK starts at 99.5%.
    - Fix: pre-register two scales, accuracy and per-class log-odds of a

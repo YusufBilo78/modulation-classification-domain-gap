@@ -1,5 +1,7 @@
 # Foundation models, self-supervised pretraining and large language models for RF signals and modulation classification (2023-2026)
 
+*Note added 2026-12-21 (`QAM_FLOOR_2016.md`). Where this file cites the project's finding 5 as frame length or symbol count setting the high-SNR QAM16/QAM64 floor, that reading is withdrawn at 128 samples. In a numpy replica of the 2016 generator the QAM pair error above 10 dB is 10.00% at 700 training frames per (class, label) and 1.39% at 5,600, at the same 128 samples. More frames also brought 8× the gradient updates, and the two are not yet separated. The 64- and 32-sample counts were measured at 700 training frames per cell; whether shorter frames would also fall with more data is untested. The notes below are left as written.*
+
 > **How these notes were made, and how far to trust the numbers.**
 > First pass (9 December 2026): only the web search tool worked, so the
 > first draft was built from search-result excerpts and no full text was

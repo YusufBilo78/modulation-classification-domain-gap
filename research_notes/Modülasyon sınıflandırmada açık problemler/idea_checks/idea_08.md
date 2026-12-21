@@ -347,6 +347,12 @@ first.**
      measurement, true per-sample SNR there is about 2 × label + 2.4 dB, so
      about 2–38 dB for PSK. QAM16 and QAM64 sit another +9.5 and +15 dB
      higher.
+     - *2026-12-21 (`QAM_FLOOR_2016.md` §5): on the file the line is an
+       extrapolation above label +4 for the QAMs and +10 for PSK. There the
+       measured SNR stops near 20 dB, while the same estimator keeps rising on
+       a numpy replica of the published generator; the cause is unknown. If it
+       is real noise, those frames sit near 20 dB; if it is out-of-band
+       content counted as noise, their true SNR is higher than read.*
    - The targets are drawn at true SNR 0–18 dB.
    - The "noise" target is therefore mainly a large, class-dependent SNR
      drop, and every target inherits it. Agreement-on-the-line would then
@@ -354,6 +360,12 @@ first.**
    - Fix: put source and target frames on one *measured* SNR axis (the
      estimator reads −13…+18 dB), match the distributions, and report per
      band.
+     - *2026-12-21 (`QAM_FLOOR_2016.md` §5): the top of this window is in the
+       file, not in the estimator. On frames from a numpy replica of the
+       published generator the same estimator keeps rising, to 42–58 dB at
+       label 18 (QPSK to QAM64, seed 0). The file's measured SNR stops near 20
+       dB from label +4 for the QAMs and from +10 for PSK; the cause is
+       unknown.*
 2. **Too few models, too close together.**
    - Baek et al. fit their lines on at least 150 models. Here there are 15.
      The top four are within about 1.25 points in-distribution, and only 30
